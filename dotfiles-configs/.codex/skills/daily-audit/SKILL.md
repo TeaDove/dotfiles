@@ -258,8 +258,24 @@ on WoL or did not power off, a service restarted, a check timed out, a step of t
 3. **Propose a fix**: a concrete next step, with the exact command when one exists. If the fix needs
    privileges this account lacks, say so and give the command the user must run themselves.
 
-If the diagnosis is incomplete (for example, no access to the system journal), say exactly what was not
-visible instead of guessing a cause.
+For every reported problem, state **Impact**: the concrete consequence for availability, data integrity,
+confidentiality, or the user. Tie it to verified evidence and distinguish observed harm from potential risk.
+For example, a secret returned by a public API exposes that credential to unauthorized callers and permits
+abuse of its granted access; redact the value and investigate exposure scope without copying the secret.
+A missing obsolete credential or a prohibited probe is not itself evidence of a broken service or compromised key.
+
+Do not stop at a symptom, a failed command, or an unverified assumption. Investigate whether there is an actual
+problem, its cause, affected scope, and impact using applicable documentation, configuration, and safe probes.
+If investigation fails, verify the tool, target, account, permissions, and environment, then retry using the
+relevant documented recovery or a safe alternative that tests a specific hypothesis. Do not repeat unchanged
+failures, bypass restrictions, or expand authorization. Continue independent checks while investigating.
+
+Only after these attempts establish a real visibility or access limit, report the evidence obtained, attempted
+diagnostics and their outcomes, confirmed facts versus hypotheses, and the remaining unknowns. Provide ordered
+next diagnostic steps, including the exact safe command or settings path when verified, who must perform it,
+and the result that would confirm or reject the hypothesis. Explain the smallest access or external change
+needed to continue; never request secret values in chat. An unresolved diagnosis must retain its uncertainty
+and a concrete continuation plan, not be presented as a completed investigation.
 
 ## Dashboard screenshot
 
@@ -347,12 +363,13 @@ Markdown: an unescaped `_` in names like `yandex_disk` breaks it.
 🔎 Anomalies
 <b>{{ what happened }}</b>
 {{ when, and for how long }}
+Impact: {{ concrete observed consequence or evidenced potential risk }}
 Diagnosis: {{ diagnosis }}
 Fix: {{ proposed fix }}
 ```
 
 The `🔎 Anomalies` block is omitted when there were none; when present, the top emoji is `⚠️`. Each anomaly
-is a bold title plus up to three short lines (when, diagnosis, fix), not a log dump.
+is a bold title plus concise impact, diagnosis and next-step lines (when, diagnosis, fix), not a log dump.
 
 Each of the seven checks (Reachability, Services, worker-pc, Security baseline, Prometheus, Tokens,
 Dashboard) contributes exactly one entry: its name as the bold title, then one short detail line that
