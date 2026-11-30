@@ -32,6 +32,11 @@ rules live in separate files linked at the bottom and apply only to that languag
   Never request secret values in chat.
 - Continue independent tasks while another task is blocked.
 
+### Task completion
+
+- Before sending the final reply, check each requested outcome against the evidence.
+- If an outcome is unfinished and an authorized next step can advance it, take that step.
+
 ### Reports
 
 - If the user requests multiple tasks, report each separately in the final answer
