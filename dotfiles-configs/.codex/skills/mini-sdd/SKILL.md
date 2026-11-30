@@ -47,14 +47,14 @@ Next: <one line: what you will do next, or what you are waiting for>
 ## DRIFT          [status: fresh | decided]   <!-- only during a resync -->
 <how the branch diverges from the spec, one item per divergence, each with the human's decision>
 
-## REQUIREMENTS   [status: fresh | stale | provisional | approved]
+## REQUIREMENTS   [status: fresh | stale | approved]
 <observable behaviour, acceptance criteria, edge cases, and any [NEEDS CLARIFICATION] open questions>
 
 ## RESEARCH       [status: fresh | stale | approved]
 <links to all context (wiki / tickets / repo / code) + one short line: constraints / bans / what to reuse>
 
 ## DESIGN         [status: fresh | stale | provisional | approved]
-<the HOW: components, contracts, key decisions. `provisional` while REQUIREMENTS has an open blocker.>
+<the HOW: components, contracts, key decisions. `provisional` while a blocker affects DESIGN.>
 ```
 
 The spec holds no CODE or REVIEW section: the code lives in the repository and verification and review
@@ -77,9 +77,9 @@ in English, its content and all narration are in Russian.
   file or drop `TODO:` notes in them — you reconcile such edits (see *Backup + human edits* below).
   Changes therefore arrive three ways: editing IDEA, editing an artifact section / leaving a `TODO:`,
   or asking in chat.
-- **`fresh`** = you (re)generated it, awaiting the human's approval. **`approved`** = the human approved
-  it. **`stale`** = an upstream change invalidated it, not yet reworked. **`provisional`** (design only)
-  = built on a requirement with an unresolved blocker; hold its approval.
+- **`fresh`** = generated or reworked, pending approval. **`approved`** = approved by the human.
+  **`stale`** = invalidated and still needs rework. **`provisional`** (DESIGN only) = an open blocker
+  affects the design. Approval requires all blockers to be resolved.
 
 ### Backup + human edits
 
@@ -124,23 +124,53 @@ cascade from there.
 
 ### Generate the design artifacts (bulk)
 
-From an approved/updated IDEA, generate `REQUIREMENTS`, `RESEARCH` and `DESIGN` together in one pass,
-each terse, then set them `fresh` and ask for one bulk approval.
+From the current IDEA and the user's input, draft `REQUIREMENTS`, `RESEARCH` and `DESIGN` together,
+then set them `fresh`. Set DESIGN `provisional` while an open blocker affects it.
 
-- **REQUIREMENTS** — the disambiguation-and-verification layer, not a paraphrase of IDEA. State the
-  observable behaviour and acceptance criteria unambiguously; anything you would otherwise have to
-  invent becomes a `[NEEDS CLARIFICATION]` open question. For a small task this is a handful of bullets.
-- **RESEARCH** — links to all relevant context plus one line on constraints / banned dependencies /
-  what to reuse.
-- **DESIGN** — the technical HOW, traceable to the requirements. If REQUIREMENTS has an unresolved
-  **blocking** open question, mark DESIGN `provisional` and say plainly that approving it now is
-  premature; do not present it as ready.
+- **REQUIREMENTS** — state the scope, observable behavior, edge cases, and acceptance criteria.
+- **RESEARCH** — link relevant context and record constraints. Identify the default branch (such as `master`) and the revision you checked. Verify referenced code on that branch. Include required changes
+  absent from the branch in scope, including changes already present in the working tree.
+- **DESIGN** — specify the entry points, contracts, and implementation constraints. Fix ordering,
+  tie-breaks, data handling, and failure behavior where they affect what callers or operators see.
+  Record any required components, reuse, or algorithms. Trace these choices to the requirements
+  and the code on the base revision.
+
+### Check the entire spec for ambiguity
+
+Read IDEA, REQUIREMENTS, RESEARCH, and DESIGN together. Assume a handoff to an agent with only the spec
+and a fresh checkout of the repository's default branch. Both agents must produce equivalent black
+boxes. Given the same inputs and initial state, the implementations must produce the same outputs and
+side effects and expose the same integration contracts. Specify all affected contracts. Examples include
+
+- **API** — endpoint and operation names, paths, methods, headers, request and response formats, and errors.
+- **Database** — table and column names, column types, keys, nullability, and constraints.
+- **Configuration** — file locations, keys, types, allowed values, defaults, and validation rules.
+
+Internal implementation details may differ within the constraints in the spec.
+
+Use this scenario to check the spec in the current context. Continue drafting and implementing in the
+current working tree. A separate handoff is optional and at the human's discretion.
+
+Check for conflicts between sections and compare plausible readings on the same concrete input or failure
+case. For example, "select an eligible node" needs an eligibility rule and a selection order if either can
+change the result.
+
+Record choices in the sections that own them. Use decisions already made by the human and repository
+contracts that apply to the case. If the task delegates a required design choice to you, choose and
+document it before approval.
+
+For each material ambiguity you cannot resolve, add `[NEEDS CLARIFICATION]` to the affected section.
+State the question, the plausible options, and how they change the result or implementation. Keep
+`State: DRAFTING`, mark DESIGN `provisional` if affected, and ask the human. Continue independent
+work. When the human answers, write the decision and a check that distinguishes it from the alternatives.
 
 ### Approval gate
 
-Before the gate, make sure `<spec>.backup` mirrors exactly what you are presenting, and **emit the
-canonical block as text (with `awaiting approval on`) immediately before requesting user input** — the
-block is the summary, the gate is the question. Use the available interactive user-input mechanism:
+Before setting `State: AWAITING_APPROVAL`, run **Check the entire spec for ambiguity**. All sections in
+the approval request must be `fresh`, and all blockers must be resolved. General approval cannot resolve
+a `[NEEDS CLARIFICATION]` item. Make sure `<spec>.backup` mirrors the draft you present.
+**Emit the canonical block as text (with `awaiting approval on`) immediately before requesting user input.**
+Use the available interactive user-input mechanism:
 **Approve** / **Request changes** (say what, iterate in chat, re-gate) / **Look at artifacts** (the human
 edited the file or left `TODO:` notes — `diff` against the backup, fold in their edits and TODOs, then
 re-gate) / **Stop** (leave as is and exit). Only the human sets `approved`; never approve on the human's
@@ -159,15 +189,16 @@ yours to make; the human confirms by approving the delta.
    and preserve everything still valid; a `stale` flag means "recheck and patch", not "throw away".
    A changed IDEA can invalidate everything below it; a chat request may touch only one phase and its
    descendants.
-3. Re-run the approval gate for the reworked normative sections.
+3. Mark reworked sections `fresh` or `provisional` as above, then re-run the approval gate for those sections.
+   The ambiguity check covers the entire spec.
 
 ## Implement
 
 Implement the approved DESIGN. Follow the consuming repository's conventions and its `CLAUDE.md`/
 `AGENTS.md`; make the smallest reasonable change; add/update meaningful tests; do NO unrelated
-refactoring. Every change must trace to the spec or to necessary support. If a genuine product decision
-is missing, add it as a `[NEEDS CLARIFICATION]` in REQUIREMENTS, mark the affected sections `stale`, and
-stop for the human — do not invent it.
+refactoring. Every change must trace to the spec or to necessary support. If you find an ambiguity that
+can change the implementation, mark the affected sections `stale` and follow **Check the entire spec for
+ambiguity**. Resume dependent implementation after the updated sections are approved.
 
 ## DoD (mandatory verification)
 
@@ -196,8 +227,8 @@ findings classified by severity (BLOCKER/MAJOR/MINOR) and type
 
 - **APPROVED**, or REJECTED with only trivial MINORs → State `DONE`. (Fix
   trivial MINORs; never loop on pure style.)
-- Any **SPEC_GAP** / reviewer **BLOCKED** → record it as a `[NEEDS CLARIFICATION]` in the owning phase,
-  mark it `stale`, and STOP for the human. Do not invent the answer.
+- Any **SPEC_GAP** / reviewer **BLOCKED** → mark the affected sections `stale` and record the blocker
+  as `[NEEDS CLARIFICATION]` in the owning section. Follow **Check the entire spec for ambiguity**.
 - **REJECTED** with BLOCKER/MAJOR → fix. If a finding only touches code, patch code and re-review. If it
   touches a normative phase, journal it `stale`, cascade the delta, re-gate, then re-review.
 
@@ -274,7 +305,7 @@ Handle each fix the same way, by classifying its scope:
 - The spec file is the source of truth for state; persist every consequence to it immediately.
 - The human owns IDEA and approvals; you own the final derived content and the change classification.
   The human may edit artifacts or leave `TODO:` notes; reconcile them via the `<spec>.backup` diff.
-- Never invent a product decision — surface it as `[NEEDS CLARIFICATION]` and stop.
+- Surface unresolved ambiguities as `[NEEDS CLARIFICATION]` in the section that owns them. Pause dependent work.
 - Resync never edits IDEA and never decides a DRIFT item; it proposes, the human decides.
 - Cascade minimal deltas; never regenerate an approved chain wholesale.
 - Verification is mandatory; review is a fresh independent agent.
