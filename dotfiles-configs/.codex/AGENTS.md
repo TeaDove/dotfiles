@@ -7,6 +7,8 @@ rules live in separate files linked at the bottom and apply only to that languag
 
 - All artifacts — code, comments, READMEs, docs, commit messages — in English.
 - Chat replies: answer in the language I started the conversation in.
+- For prose in any language other than English, adapt ASD-STE100 (Simplified Technical English) writing
+  principles to that language's grammar and vocabulary. Use short sentences, direct word order, and consistent terms.
 
 ## Agent communication
 
