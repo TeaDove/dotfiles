@@ -341,12 +341,16 @@ order. Always include `project` (with the canonical absolute spec path in its he
 `next step`; include the rest only when it applies. The path in the `## project` header is what a later
 bare `/mini-sdd` uses to recover the spec. Put any working narration before the block.
 
-**The interactive user-input call must be the last action of the turn.** This rule applies to
-clarification, approval, and drift decisions. Finish independent work and send all reports and
-attachments first. Emit the canonical block as the last assistant text, then call the input tool.
-If the tool only acknowledges the request, yield immediately. Send no commentary or final reply
-and make no further tool calls before the user answers. If the tool is unavailable or the request
-fails, include the question in the final canonical block.
+**Send the interactive question after all other user-visible output.** This rule applies to clarification,
+approval, and drift decisions. Finish independent work and send all reports and attachments first.
+Emit the canonical block as the last assistant text, then call the input tool.
+
+If the tool returns the user's answer, continue with that answer. If the tool only acknowledges the
+request, keep the turn open while the question is pending. Use a silent wait that ends early when
+user input arrives. Repeat waits of at most 60 seconds until the user answers or cancels. Send no
+commentary or final reply while waiting. An empty final reply still ends the turn and can dismiss the
+question card. If the tool is unavailable, the request fails, or silent waiting is unavailable, put
+the question and its options in the final canonical block.
 
 ## project <name, no more than 5 words> (<absolute spec path>)
 
