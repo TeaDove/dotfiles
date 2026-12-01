@@ -15,10 +15,9 @@ description: "Lightweight single-file Spec-Driven Development for small tasks. D
 position. It forces the **Resync** flow (see below); without it the flow is chosen by state. The path is
 resolved exactly as without the flag.
 
-You are the orchestrator. Drive the whole flow yourself in this context with your normal tools.
-The ONLY step that must run in a separate, fresh context is the independent review. Read
-`references/sdd-reviewer.md`, then launch a fresh isolated subagent with those instructions and only the
-task inputs listed in the Review section.
+You are the system analyst and orchestrator. Research the task, maintain the spec, coordinate approvals,
+verify the result, and report to the human. Delegate all code and test edits through **Implement**.
+Use a different, fresh subagent for **Review**.
 
 The path is required on the **first** run of a conversation: resolve it to one canonical absolute path
 and record it in the report's `## project` header. On later `/mini-sdd` calls **in the same conversation the
@@ -87,6 +86,7 @@ Whenever you write an authoritative version of the file — after generating or 
 before handing control back at a gate — copy it to a sibling `<spec>.backup`: the exact state you just
 presented. `<spec>.backup` is scratch; keep it out of version control but keep it for the life of the project — it
 is the *only* detector of later human edits, including changes made after `DONE`.
+After each completed update, share this same version in the chat as described in **Output**.
 
 The human reviews by editing the artifact sections **directly in the file**, leaving `TODO:` notes where
 they want you to change something. To pick those up, diff the current file against the backup:
@@ -148,8 +148,8 @@ side effects and expose the same integration contracts. Specify all affected con
 
 Internal implementation details may differ within the constraints in the spec.
 
-Use this scenario to check the spec in the current context. Continue drafting and implementing in the
-current working tree. A separate handoff is optional and at the human's discretion.
+Use this scenario to check the spec in the current context. Draft the spec and hand off implementation
+in the current working tree. A second implementation from a fresh checkout is optional.
 
 Check for conflicts between sections and compare plausible readings on the same concrete input or failure
 case. For example, "select an eligible node" needs an eligibility rule and a selection order if either can
@@ -194,43 +194,55 @@ yours to make; the human confirms by approving the delta.
 
 ## Implement
 
-Implement the approved DESIGN. Follow the consuming repository's conventions and its `CLAUDE.md`/
-`AGENTS.md`; make the smallest reasonable change; add/update meaningful tests; do NO unrelated
-refactoring. Every change must trace to the spec or to necessary support. If you find an ambiguity that
-can change the implementation, mark the affected sections `stale` and follow **Check the entire spec for
-ambiguity**. Resume dependent implementation after the updated sections are approved.
+After approval, launch a fresh implementation subagent with `fork_turns: "none"`. Leave the model and
+reasoning effort overrides unset so the implementer inherits your settings. Give it the absolute paths
+to the approved spec and working directory, the instruction to implement and verify the spec, and any
+paths with pre-existing user changes. Keep task decisions in the spec so the handoff works without chat
+history or your research notes.
+
+The implementer follows the repository's `AGENTS.md`, preserves pre-existing user changes,
+and makes the smallest change that satisfies the spec. It edits code and tests, reports what it verified,
+and leaves the spec and its backup to you. Every edit must trace to the spec or necessary support.
+Run one code-writing subagent at a time in the working tree.
+
+If a material choice is missing, the implementer pauses affected work and reports the gap and how it can
+change the result. Mark the affected sections `stale` and follow **Check the entire spec for ambiguity**.
+After approval of the revised spec, hand it to a fresh implementer. Delegate fixes against an unchanged
+spec to the existing implementer when available. Give it the failure or review finding and relevant code
+references. Use a fresh implementer with the same handoff rules if the previous one is unavailable.
 
 ## DoD (mandatory verification)
 
 Determine the project's real verification commands from its own config (Makefile/Taskfile/justfile,
-package.json, pyproject.toml, go.mod, `.github/workflows/*`, README, CLAUDE.md/AGENTS.md) — prefer what
+package.json, pyproject.toml, go.mod, `.github/workflows/*`, README, AGENTS.md) — prefer what
 CI or the documented dev workflow uses. Run them (tests, linters, static analysis, build). Record the
 exact commands and results in chat (`verification` in the canonical block).
 
-- Implementation failure → fix, re-verify (bounded ~3 attempts). Move State to `IN_REVIEW` only when they pass.
+- Implementation failure → delegate the fix through **Implement**, then re-verify (bounded ~3 attempts).
+  Move State to `IN_REVIEW` only when verification passes.
 - Environment/tooling failure you must not work around → STOP with a clear failure message; never report
   success for a verification step you could not actually run.
 
 ## Review (fresh, independent)
 
-Launch the reviewer as a fresh isolated agent (see Usage). Pass it ONLY: the spec file path (the full
-spec — every requirement and design — lives there), the repo root / working directory, and, if any paths
-held pre-existing user changes, that note. Pass **nothing else**, and keep it short.
+Read `references/sdd-reviewer.md` and launch a fresh reviewer with `fork_turns: "none"`. Give it those
+instructions, the spec file path, the working directory, and any paths with pre-existing user changes.
+Keep the handoff short.
 
 In particular do NOT tell it which requirements passed a previous review, where to focus, what the delta
 since last time is, or what to confirm — that is your reasoning, and feeding it defeats the independent
 review: the reviewer must re-derive every requirement from the spec and judge the whole current state
 fresh. Do NOT restate VCS/tooling or code conventions either; those live in the repo's own
-AGENTS.md/CLAUDE.md, which the reviewer reads itself. Expect `APPROVED` / `REJECTED` / `BLOCKED` with
+AGENTS.md, which the reviewer reads itself. Expect `APPROVED` / `REJECTED` / `BLOCKED` with
 findings classified by severity (BLOCKER/MAJOR/MINOR) and type
 (IMPLEMENTATION_BUG/TEST_GAP/SPEC_GAP/OUT_OF_SCOPE).
 
-- **APPROVED**, or REJECTED with only trivial MINORs → State `DONE`. (Fix
-  trivial MINORs; never loop on pure style.)
+- **APPROVED**, or REJECTED with only trivial MINORs → State `DONE`. Delegate any trivial fixes through
+  **Implement** and verify them before marking `DONE`. Avoid review loops over pure style.
 - Any **SPEC_GAP** / reviewer **BLOCKED** → mark the affected sections `stale` and record the blocker
   as `[NEEDS CLARIFICATION]` in the owning section. Follow **Check the entire spec for ambiguity**.
-- **REJECTED** with BLOCKER/MAJOR → fix. If a finding only touches code, patch code and re-review. If it
-  touches a normative phase, journal it `stale`, cascade the delta, re-gate, then re-review.
+- **REJECTED** with BLOCKER/MAJOR → delegate code fixes through **Implement**, verify, and re-review.
+  If a finding touches a normative phase, journal it `stale`, cascade the delta, and re-gate first.
 
 Bounded: at most **5** review iterations. If reached without approval, or the same findings return after
 a fix (no progress), STOP and report the remaining findings.
@@ -273,11 +285,11 @@ edit IDEA here either; you *propose* the IDEA delta and the human applies it.
      REQUIREMENTS / RESEARCH / DESIGN. `revert` items leave the spec as is.
    - Set DRIFT `decided`. Then run the normal
      approval gate.
-   - Once that gate is approved, delete the `DRIFT` section from the spec and refresh `<spec>.backup`.
-     Before deleting, list every `revert` item in `Next` in a few words each, so Implement still knows
-     which code to bring back.
-6. **Converge.** After approval, continue with **Implement**. Bring every `revert` item back to the spec,
-   and do not rewrite `keep` code that already satisfies it. Then run DoD and the fresh review as usual.
+   - Keep the decided `DRIFT` section in the approved spec so the implementer can read each decision and
+     its scope.
+6. **Converge.** Delegate the approved fixes through **Implement**. The implementer brings `revert` items
+   back into line with the spec and preserves `keep` code that already satisfies it. Run DoD and fresh
+   review as usual. Remove `DRIFT` in the same update that sets State `DONE`.
 
 ## PR-fix mode (State DONE)
 
@@ -294,11 +306,11 @@ Handle each fix the same way, by classifying its scope:
 - **Touches a normative artifact** (requirements/research/design — e.g. a banned dependency, a changed
   contract) → do NOT touch code. Instead write down in the affected section exactly what must change,
   mark it `stale`, set State `PR_FIX`, and wait until the artifacts converge (human updates IDEA /
-  approves the delta). Only after they are consistent again do you touch code, then remove a code
-  `TODO:` that drove the fix.
-- **Pure code** (rename, local fix that does not diverge from DESIGN) → apply it, **remove the handled
-  `TODO:` from the code**, then re-review. If a fix you are about to apply contradicts the current
-  DESIGN, flag it and ask rather than silently diverging.
+  approves the delta). After approval, delegate the fix through **Implement**, including removal of any
+  code `TODO:` that drove it.
+- **Pure code** (rename, local fix that follows DESIGN) → delegate the fix and removal of the handled
+  code `TODO:` through **Implement**, then verify and re-review. Raise contradictions with DESIGN as
+  spec changes.
 
 ## Invariants (do not violate)
 
@@ -308,16 +320,21 @@ Handle each fix the same way, by classifying its scope:
 - Surface unresolved ambiguities as `[NEEDS CLARIFICATION]` in the section that owns them. Pause dependent work.
 - Resync never edits IDEA and never decides a DRIFT item; it proposes, the human decides.
 - Cascade minimal deltas; never regenerate an approved chain wholesale.
-- Verification is mandatory; review is a fresh independent agent.
+- A subagent implements and fixes the code. A different fresh subagent reviews it after verification.
 - **VCS is read-only.** Never commit, push, create branches, or run destructive VCS commands, and never
   discard the human's pre-existing uncommitted changes. Operate on the current working tree.
 - Bounded: ≤5 review iterations, ~3 DoD fix attempts.
 
 ## Output
 
-Chat is a pointer to the file, not a copy of it. The specifics live in the spec; never restate
-requirement/research/design content in chat — no acceptance-criteria dumps, no tech specifics (language
-versions, library names, contracts).
+After each completed spec update, refresh `<spec>.backup` and attach the complete current spec as a
+Markdown file to this chat. This includes updates with open clarifications, approvals, and completed
+status changes. Use the spec's filename. Keep intermediate journal saves on disk.
+
+If Markdown file attachments are unavailable, link to the spec and show the changed sections inline so
+the human can read them remotely. Include the whole spec on first publication if using this fallback.
+Share the file or fallback before the canonical block for that update. The workspace spec remains the
+source of truth for edits and approvals.
 
 **Every turn ends with the same canonical block** — the markdown structure below, sections in this fixed
 order. Always include `project` (with the canonical absolute spec path in its header), `status` and
