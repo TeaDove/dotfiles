@@ -161,19 +161,19 @@ document it before approval.
 
 For each material ambiguity you cannot resolve, add `[NEEDS CLARIFICATION]` to the affected section.
 State the question, the plausible options, and how they change the result or implementation. Keep
-`State: DRAFTING`, mark DESIGN `provisional` if affected, and ask the human. Continue independent
-work. When the human answers, write the decision and a check that distinguishes it from the alternatives.
+`State: DRAFTING` and mark DESIGN `provisional` if affected. Finish independent work before asking.
+Follow **Output** to send the question. When the human answers, write the decision and a check
+that distinguishes it from the alternatives.
 
 ### Approval gate
 
 Before setting `State: AWAITING_APPROVAL`, run **Check the entire spec for ambiguity**. All sections in
 the approval request must be `fresh`, and all blockers must be resolved. General approval cannot resolve
 a `[NEEDS CLARIFICATION]` item. Make sure `<spec>.backup` mirrors the draft you present.
-**Emit the canonical block as text (with `awaiting approval on`) immediately before requesting user input.**
-Use the available interactive user-input mechanism:
-**Approve** / **Request changes** (say what, iterate in chat, re-gate) / **Look at artifacts** (the human
-edited the file or left `TODO:` notes — `diff` against the backup, fold in their edits and TODOs, then
-re-gate) / **Stop** (leave as is and exit). Only the human sets `approved`; never approve on the human's
+Include `awaiting approval on` in the canonical block and follow the request sequence in **Output**.
+Offer **Approve** / **Request changes** (say what, iterate in chat, re-gate) / **Look at artifacts**
+(the human edited the file or left `TODO:` notes — `diff` against the backup, fold in their edits
+and TODOs, then re-gate) / **Stop** (leave as is and exit). Only the human sets `approved`; never approve on the human's
 behalf. On approval, set the approved sections to `approved` and refresh `<spec>.backup`.
 
 ### Handling a change (chat request, edited IDEA, or edited artifact / `TODO:`)
@@ -339,10 +339,14 @@ source of truth for edits and approvals.
 **Every turn ends with the same canonical block** — the markdown structure below, sections in this fixed
 order. Always include `project` (with the canonical absolute spec path in its header), `status` and
 `next step`; include the rest only when it applies. The path in the `## project` header is what a later
-bare `/mini-sdd` uses to recover the spec. It is the last thing you write before yielding control. If
-the turn ends by calling a tool — in particular the
-approval gate — **emit the block as text FIRST, then request input**; never let a tool
-call swallow the block. Any working narration goes before it, kept terse.
+bare `/mini-sdd` uses to recover the spec. Put any working narration before the block.
+
+**The interactive user-input call must be the last action of the turn.** This rule applies to
+clarification, approval, and drift decisions. Finish independent work and send all reports and
+attachments first. Emit the canonical block as the last assistant text, then call the input tool.
+If the tool only acknowledges the request, yield immediately. Send no commentary or final reply
+and make no further tool calls before the user answers. If the tool is unavailable or the request
+fails, include the question in the final canonical block.
 
 ## project <name, no more than 5 words> (<absolute spec path>)
 
