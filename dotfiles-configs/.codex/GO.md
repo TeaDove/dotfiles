@@ -45,6 +45,8 @@ Do not skip these steps, and don't rely on CI to catch what you missed.
   still need — only then use a qualified name (e.g. `jsonErr`)
 - Always use the explicit two-line form. Never combine assignment and `nil` check in one `if` statement
 - Global variables for mutable shared state are forbidden, but allowed in other cases, e.g. exported errors
+- If the project has no linter installed, follow the rules of the latest version of
+  [wsl](https://github.com/bombsimon/wsl).
 
 ## `new` with arbitrary expressions (Go 1.26)
 
