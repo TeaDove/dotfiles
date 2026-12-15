@@ -140,11 +140,24 @@ then set them `fresh`. Set DESIGN `provisional` while an open blocker affects it
 Read IDEA, REQUIREMENTS, RESEARCH, and DESIGN together. Assume a handoff to an agent with only the spec
 and a fresh checkout of the repository's default branch. Both agents must produce equivalent black
 boxes. Given the same inputs and initial state, the implementations must produce the same outputs and
-side effects and expose the same integration contracts. Specify all affected contracts. Examples include
+side effects and expose the same integration contracts. Specify all affected contracts. Prefer schemas,
+configuration snippets, or pseudocode in the format that fits each contract. Use prose for context and rationale.
 
-- **API** — endpoint and operation names, paths, methods, headers, request and response formats, and errors.
-- **Database** — table and column names, column types, keys, nullability, and constraints.
-- **Configuration** — file locations, keys, types, allowed values, defaults, and validation rules.
+- **HTTP API** — show endpoint and operation names, paths, methods, headers, request and response formats, and errors.
+  Use typed pseudocode such as `POST /location -> {"X": string, "Y": bool, "Z": int}`.
+- **gRPC** — use `.proto` snippets that show services, RPCs, messages, field types, and field numbers.
+- **Database** — use SQL DDL to show table and column names, column types, keys, nullability, and constraints.
+
+  ```sql
+  CREATE TABLE location (
+      X TEXT PRIMARY KEY,
+      Y BOOLEAN NOT NULL,
+      Z INTEGER UNIQUE
+  );
+  ```
+
+- **Configuration** — show examples in the project's configuration format. Include file locations, keys, types,
+  allowed values, defaults, and validation rules.
 
 Internal implementation details may differ within the constraints in the spec.
 
