@@ -64,6 +64,11 @@ Do **not** "fix" these into temporary-variable form — that is a regression, no
 
 ## Tests
 
+- Test behavior that callers rely on. Make each test catch a specific regression and pass after refactors that
+  preserve that behavior.
+- Run the real code under test. Derive expected results from the contract. Assert outputs, errors, or side effects.
+- Do not write duplicate tests or checks that only confirm language or framework guarantees. Do not test the absence of a removed feature.
+- Remove production hooks used only by the deleted tests.
 - Use `t.Context()`, not `context.Background()`.
 - Always call `t.Parallel()` (and `tt.Parallel()` inside subtests).
 - Never pass a message to an assertion.
