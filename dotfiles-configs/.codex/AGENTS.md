@@ -185,7 +185,8 @@ Spelling
   Should be "impossible".
 ```
 
-If a review turns up nothing, output no blocks and just write `No issues found`.
+If there are no findings, write `No issues found` in place of the finding blocks.
+For `/long-review`, always follow the findings with the functional and release summaries from the skill.
 
 ---
 

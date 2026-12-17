@@ -94,7 +94,7 @@ a ticket.
   not show up in a diff at all.
 - Do all of this with the repository's own version-control tooling (see the VCS-agnostic constraint);
   do not assume git. If the repo documents how an LLM should read changes, follow that.
-- If the branch adds nothing over its base, say so and stop.
+- If the branch adds nothing over its base, skip to step 5 and report that the branch has no changes.
 
 ### 2b. Resolve the ticket (optional)
 Follow **Ticket alignment** above: try to extract a ticket id from the branch name / commits, and check
@@ -125,16 +125,25 @@ impact: functional/correctness findings before convention/style ones, and within
 before `medium` before `low`. The finding index is global and continuous across all blocks (it does
 not reset per block).
 
-### 6. Close
-End with one short line: either "No issues found" if the list is empty, or a one-line reminder that this
-covers the whole branch against `<base-ref>`. If ticket alignment ran, note the ticket id it was checked
-against; if it was expected (a ticket id was found) but the tracker was unreachable, say so.
+### 6. Summarize the branch and its release
+After the findings, always include these two short sections, even when the report starts with
+`No issues found`.
+
+- **Functional changes**. Summarize how the branch changes behavior compared with the base. Describe
+  what users, callers, or operators will observe. State when the branch has no functional changes.
+- **Release impact**. Describe what will happen if the committed branch is deployed. Explain which
+  changes take effect on deployment and which depend on flags, configuration, migrations, or
+  other rollout steps. Include effects on existing data or compatibility when relevant. State
+  assumptions about the deployment environment and call out any uncommitted changes that affect
+  the expected result.
+
+If ticket alignment ran, note the ticket id. If a ticket id was found but the tracker was unreachable,
+say so before the summary.
 
 ## Output format
 
-See **Code review → Output format** in `CLAUDE.md`/`AGENTS.md` — the grouped, impact-ordered report format is
-shared across all review skills. If a review turns up nothing, output no blocks and just write
-`No issues found`.
+Follow **Code review → Output format** in `CLAUDE.md`/`AGENTS.md` for the findings. If there are no
+findings, write `No issues found`. Follow with both sections from step 6.
 
 Ticket-alignment findings use two extra error-type blocks, grouped with the functional findings (they
 rank as functional): `Scope creep` (changes the ticket doesn't explain) and `Missed requirement`
