@@ -24,3 +24,25 @@ chown -R 1000:1000 data workspace secrets ssh/known_hosts
 docker compose run --rm agent codex login --device-auth # Login once
 docker compose up -d
 ```
+
+## Optional Torrentor reverse proxy
+
+Use the existing VPS HTTPS listener and keep the `/torrentor/` path on both hosts.
+Set `VPS_PROXY_HOST` to the listener hostname and `TORRENTOR_UPSTREAM_HOST` to the
+worker's public Torrentor hostname. Supply bare DNS names. The VPS must be able to
+reach the worker over HTTPS, and the worker certificate must cover its hostname.
+
+On the VPS host, compare `nginx.conf` with `/etc/nginx/nginx.conf`. Apply the
+Torrentor changes to the active file and keep any host-specific settings. Create
+the upstream mapping outside the repository:
+
+```bash
+sudo install -d -m 755 /etc/nginx/torrentor-upstreams.d
+printf '%s %s;\n' "$VPS_PROXY_HOST" "$TORRENTOR_UPSTREAM_HOST" |
+  sudo tee /etc/nginx/torrentor-upstreams.d/torrentor.conf >/dev/null
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Open `/torrentor/` on the existing VPS HTTPS listener and sign in. Use the same
+route for Watch and Download. To disable the route, rename the mapping to
+`torrentor.conf.disabled` and reload after a successful `nginx -t`.
