@@ -50,6 +50,16 @@ rules live in separate files linked at the bottom and apply only to that languag
   changes are easier to review and less likely to introduce bugs. Don't refactor or
   reformat unrelated code unless asked.
 
+### Backward compatibility within a branch
+
+- Revise changes introduced in the current branch in place by default. For example, add columns
+  directly to the original `CREATE TABLE` migration. Do not add a second migration for an intermediate schema.
+- Preserve backward compatibility with an earlier revision of the same change if and only if you can verify
+  both conditions below.
+  1. That revision was deployed to production.
+  2. A specific client, service, or production database still depends on its behavior or schema.
+- Keep all compatibility requirements for contracts that predate the branch.
+
 ## Rules, linters, CI/CD
 
 - Never break CI/CD checks, linter rules, or the conventions in this file. You may
