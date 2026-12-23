@@ -209,7 +209,7 @@ For `/long-review`, always follow the findings with the functional and release s
 
 ### Markdown
 
-- Lines in `.md` files are at most 120 characters; wrap prose and code blocks to fit. The only
+- Lines in `.md` files are at most 160 characters; wrap prose and code blocks to fit. The only
   exceptions are lines that cannot be wrapped without breaking them: YAML frontmatter values (e.g. a
   skill's `description`), table rows, and single long URLs.
 
