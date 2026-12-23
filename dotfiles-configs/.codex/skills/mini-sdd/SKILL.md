@@ -41,6 +41,7 @@ file alone. The file has this shape:
 
 ## STATUS
 State: <DRAFTING | AWAITING_APPROVAL | IMPLEMENTING | DoD | IN_REVIEW | DONE | PR_FIX | RESYNC>
+Workspace: <absolute path to the isolated task workspace or —>
 Branch: <task branch name or —>
 PR/MR: <verified PR/MR URL or —>
 Next: <one line: what you will do next, or what you are waiting for>
@@ -63,7 +64,7 @@ results are reported in chat. Their progress is tracked only by `State` (`IMPLEM
 `IN_REVIEW` → `DONE`); while `IN_REVIEW`, `Next` carries the review iteration (e.g. `review 2/5`).
 
 **Language.** Write every artifact in the spec file in Russian, except headings and statuses: section
-and title headings, `[status: …]` flags, `State` values, field labels (`State:`, `Branch:`, `PR/MR:`, `Next:`,
+and title headings, `[status: …]` flags, `State` values, field labels (`State:`, `Workspace:`, `Branch:`, `PR/MR:`, `Next:`,
 DRIFT fields such as `kind`/`decision`) and their fixed values (`added`, `keep`, `[NEEDS CLARIFICATION]`, …)
 stay in English exactly as shown in this skill. All free text — requirements, research notes, design,
 `Next`, DRIFT descriptions — is in Russian. The same applies to chat: the canonical block's headings stay
@@ -107,23 +108,35 @@ cascade from there.
 1. Resolve the spec path — the argument, or if omitted the one recorded in this conversation's last
    canonical block — then read the spec file. If `<spec>.backup` exists, `diff <spec>.backup <spec>` to
    detect edits to `IDEA`, artifact sections, or `TODO:` notes since the last report.
-2. Verify the task branch and PR/MR against the repository and hosting service. Report the initial
+2. Verify the recorded workspace, task branch, and PR/MR against the repository and hosting service. Report the initial
    `project`, `status`, and `next step` before making changes. Stop here for a status-only request.
-3. Set up the task branch and PR/MR. Process any human edits through **Handling a change**.
+3. Set up the isolated workspace, task branch, and PR/MR. Process any human edits through **Handling a change**.
    Dispatch by state and close each turn with the canonical block.
 
 ## Task branch and PR/MR
 
 Only the orchestrator performs VCS writes. Use the repository's tools and follow **Version control** in the
-global `AGENTS.md` for permissions, naming, PR/MR descriptions, and action reports. Cite that section before
+global `AGENTS.md` for permissions, naming, PR/MR descriptions, and action reports. Cite this section before
 the first VCS write. Keep branch names, commit subjects, and PR/MR text in English.
+
+The orchestrator must create or reuse an isolated workspace dedicated to this task. Never switch branches
+or edit code in the human's working copy. Keep the spec and its backup at their original paths.
+If you cannot set up or verify the isolated workspace, report the blocker and stop before changing code.
+
+Use the repository's native worktree mechanism when available. For Arc, use `arc worktree add` for new
+worktrees and verify the repository and mount with `arc worktree list --json --no-status`.
+Prefer a shared object store for new Arc worktrees of the same repository.
+
+Record the workspace's absolute path in `STATUS` and pass it to each subagent. Verify the repository and
+task branch before reuse. Use the same workspace for implementation, verification, review, publication,
+resync, and fixes.
 
 Before each commit or push, check the target branch, diff, and outgoing commits. Publish only verified
 work for this task. Exclude unrelated edits and commits, the local spec, and its backup.
 
 1. Reuse the task branch and its open PR/MR on every run, including resync and fixes. If the task has
-   no branch, immediately create one from the project's target branch. Switch to the task branch and
-   preserve local edits. During resync, keep unpublished changes local until the human approves them.
+   no branch, immediately create one from the project's target branch. Switch to the task branch in the
+   selected workspace. Preserve local edits. During resync, keep unpublished changes local until the human approves them.
 2. Push the task branch as needed and open its PR/MR immediately. Use a draft if supported. If the host
    requires a diff, open it as soon as the first real change is pushed. Never create a placeholder commit.
    Send the verified link in chat as soon as the PR/MR opens. Save the branch and URL in `STATUS` as each
@@ -187,7 +200,7 @@ configuration snippets, or pseudocode in the format that fits each contract. Use
 Internal implementation details may differ within the constraints in the spec.
 
 Use this scenario to check the spec in the current context. Draft the spec and hand off implementation
-in the current working tree. A second implementation from a fresh checkout is optional.
+in the selected workspace. A second implementation from a fresh checkout is optional.
 
 Check for conflicts between sections and compare plausible readings on the same concrete input or failure
 case. For example, "select an eligible node" needs an eligibility rule and a selection order if either can
@@ -370,14 +383,14 @@ status changes. Use the spec's filename. Keep intermediate journal saves on disk
 
 If Markdown file attachments are unavailable, link to the spec and show the changed sections inline so
 the human can read them remotely. Include the whole spec on first publication if using this fallback.
-Share the file or fallback before the canonical block for that update. The workspace spec remains the
+Share the file or fallback before the canonical block for that update. The spec at its canonical path remains the
 source of truth for edits and approvals.
 
 **Every turn ends with the same canonical block** — the markdown structure below, sections in this fixed
 order. Always include `project` (with the canonical absolute spec path in its header), `status` and
 `next step`; include the rest only when it applies. The path in the `## project` header is what a later
 bare `/mini-sdd` uses to recover the spec. Put any working narration before the block.
-Always show the task branch and a clickable PR/MR link under `status`. Use `—` for each unavailable value.
+Always show the workspace path, task branch, and a clickable PR/MR link under `status`. Use `—` for each unavailable value.
 
 **Send the interactive question after all other user-visible output.** This rule applies to clarification,
 approval, and drift decisions. Finish independent work and send all reports and attachments first.
@@ -394,6 +407,7 @@ the question and its options in the final canonical block.
 
 ### status
 - State: <the STATUS state>
+- Workspace: `<absolute path to the isolated task workspace>`
 - Branch: `<task branch name>`
 - PR/MR: [<PR/MR number>](<verified URL>)
 

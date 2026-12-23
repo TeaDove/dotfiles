@@ -73,12 +73,12 @@ rules live in separate files linked at the bottom and apply only to that languag
 
 - Use any VCS (git, SVN, etc.) **read-only** by default. Reading history and state is always
   allowed: status, log, diff, blame, show, listing branches, inspecting commits, etc.
-- Every mutating operation is FORBIDDEN by default: commit, push, pull, fetch, rebase, merge,
-  create/switch/delete branches, stash, cherry-pick, reset, tag, open/update/merge PRs. Do not
-  offer or suggest doing any of these. I handle all of that myself.
-- A project's `AGENTS.md` may allow some of these operations explicitly.
-  Silence means forbidden, and a permission covers only the operations it names. When
-  several files apply, the narrower one (closer to the code) wins.
+- I handle all mutating VCS operations by default. These include commits, pushes, pulls, fetches,
+  rebases, merges, stashes, cherry-picks, resets, and tags. They also include creating, switching,
+  or deleting branches and opening, updating, or merging PRs/MRs.
+- Perform or suggest a mutating operation only if a skill in use for the current task or an
+  applicable `AGENTS.md` explicitly permits that operation. If several `AGENTS.md` files apply,
+  the one closest to the code takes precedence.
 - When you rely on such a permission, say so before the first mutating operation and name
   the file and section it comes from.
 - Report every mutating operation you perform, one line per operation, in this exact
