@@ -76,7 +76,7 @@ rules live in separate files linked at the bottom and apply only to that languag
 - Every mutating operation is FORBIDDEN by default: commit, push, pull, fetch, rebase, merge,
   create/switch/delete branches, stash, cherry-pick, reset, tag, open/update/merge PRs. Do not
   offer or suggest doing any of these. I handle all of that myself.
-- A project's `CLAUDE.md` or `AGENTS.md` may allow some of these operations explicitly.
+- A project's `AGENTS.md` may allow some of these operations explicitly.
   Silence means forbidden, and a permission covers only the operations it names. When
   several files apply, the narrower one (closer to the code) wins.
 - When you rely on such a permission, say so before the first mutating operation and name
@@ -94,11 +94,17 @@ rules live in separate files linked at the bottom and apply only to that languag
   commit/PR/tag page when one exists; otherwise write `name` in plain text and without a
   link.
 
-## SVN
+### Branch names, commits, and PRs/MRs
 
-- In SVN repositories, NEVER perform mutating actions: do not create branches, do not
-  commit, do not open PRs, and do not offer or suggest doing any of these. I handle
-  all of that myself.
+- Name branches `<TICKET>-<TYPE>-<DESC>`. Use `<TICKET>: <TYPE>: <DESC>` for commit subjects and PR/MR titles.
+- Include the ticket key when applicable. Otherwise, omit it and its separator.
+- Choose a lowercase type that describes the change. Use `cfg` for configuration changes, `feat` for new features,
+  `fix` for bug fixes, `docs` for documentation, `test` for tests, or another suitable type.
+- Keep `<DESC>` short. Separate words with hyphens in branch names and spaces in subjects and titles.
+  For example, use `TASK-123-feat-add-location` and `TASK-123: feat: add location`.
+  Without a ticket, use `cfg-set-timeout` and `cfg: set timeout`.
+- By default, describe functional changes in the PR/MR description. Use one bullet per change and at most
+  one sentence per bullet.
 
 ## Privacy (PII)
 

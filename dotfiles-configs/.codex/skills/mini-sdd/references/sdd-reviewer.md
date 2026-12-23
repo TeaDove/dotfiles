@@ -11,7 +11,8 @@ changes). Review the current implementation in the repository against that speci
 - First read the repo's AGENTS.md (root and any under the changed paths) for its VCS, tooling
   and code conventions, and review against those. Then inspect the ACTUAL repository and the current
   changes yourself — use the repo's own VCS to list changed files and diffs (never assume git) and read
-  the files. Do not trust any summary — you were given none on purpose.
+  the files. Compare the entire task branch with its base. Include committed and uncommitted changes.
+  Do not trust any summary — you were given none on purpose.
 - Do NOT modify, stage, or commit anything. You only report.
 - Do NOT propose unrelated refactors. Do NOT reject code merely because you prefer another valid design.
 - If some paths were flagged as pre-existing user changes, do not attribute those to the implementation.

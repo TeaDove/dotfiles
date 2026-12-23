@@ -1,6 +1,6 @@
 ---
 name: mini-sdd
-description: "Lightweight single-file Spec-Driven Development for small tasks. Drives one spec through requirements, research, design, code, and independent review while persisting phase state for interruption recovery. Human changes cascade as minimal deltas and require renewed approval; resync mode reconciles branch drift before implementation continues. Never commits or pushes. Trigger phrases: '/mini-sdd', 'mini-sdd spec-file', 'запусти mini-sdd', 'реализуй по спеке через mini-sdd', '/mini-sdd --resync', 'восстанови SDD по ветке'."
+description: "Lightweight single-file Spec-Driven Development for small tasks. Drives one spec through requirements, research, design, code, and independent review while persisting phase state for interruption recovery. Human changes cascade as minimal deltas and require renewed approval; resync mode reconciles branch drift before implementation continues. Manages the task branch, commits, pushes, and PR/MR. Trigger phrases: '/mini-sdd', 'mini-sdd spec-file', 'запусти mini-sdd', 'реализуй по спеке через mini-sdd', '/mini-sdd --resync', 'восстанови SDD по ветке'."
 ---
 
 # /mini-sdd — single-file Spec-Driven Development
@@ -41,6 +41,8 @@ file alone. The file has this shape:
 
 ## STATUS
 State: <DRAFTING | AWAITING_APPROVAL | IMPLEMENTING | DoD | IN_REVIEW | DONE | PR_FIX | RESYNC>
+Branch: <task branch name or —>
+PR/MR: <verified PR/MR URL or —>
 Next: <one line: what you will do next, or what you are waiting for>
 
 ## DRIFT          [status: fresh | decided]   <!-- only during a resync -->
@@ -61,8 +63,8 @@ results are reported in chat. Their progress is tracked only by `State` (`IMPLEM
 `IN_REVIEW` → `DONE`); while `IN_REVIEW`, `Next` carries the review iteration (e.g. `review 2/5`).
 
 **Language.** Write every artifact in the spec file in Russian, except headings and statuses: section
-and title headings, `[status: …]` flags, `State` values, field labels (`State:`, `Next:`, DRIFT item
-fields such as `kind`/`decision`) and their fixed values (`added`, `keep`, `[NEEDS CLARIFICATION]`, …)
+and title headings, `[status: …]` flags, `State` values, field labels (`State:`, `Branch:`, `PR/MR:`, `Next:`,
+DRIFT fields such as `kind`/`decision`) and their fixed values (`added`, `keep`, `[NEEDS CLARIFICATION]`, …)
 stay in English exactly as shown in this skill. All free text — requirements, research notes, design,
 `Next`, DRIFT descriptions — is in Russian. The same applies to chat: the canonical block's headings stay
 in English, its content and all narration are in Russian.
@@ -104,13 +106,32 @@ cascade from there.
 
 1. Resolve the spec path — the argument, or if omitted the one recorded in this conversation's last
    canonical block — then read the spec file. If `<spec>.backup` exists, `diff <spec>.backup <spec>` to
-   detect every human edit
-   since you last presented the file — an edited `IDEA`, edited artifact sections, or `TODO:` notes — and
-   handle them as a change (below). An `IDEA` change cascades from IDEA down; an artifact edit cascades
-   from that section down. (No backup yet — the first run — means nothing to diff: generate from IDEA.)
-2. **Report status before doing anything else** so a bare invocation can be used just to look: emit the
-   canonical block (see *Output*) — at least `project` (with the spec path), `status` and `next step`.
-   Then act according to state — every turn also closes with that same block.
+   detect edits to `IDEA`, artifact sections, or `TODO:` notes since the last report.
+2. Verify the task branch and PR/MR against the repository and hosting service. Report the initial
+   `project`, `status`, and `next step` before making changes. Stop here for a status-only request.
+3. Set up the task branch and PR/MR. Process any human edits through **Handling a change**.
+   Dispatch by state and close each turn with the canonical block.
+
+## Task branch and PR/MR
+
+Only the orchestrator performs VCS writes. Use the repository's tools and follow **Version control** in the
+global `AGENTS.md` for permissions, naming, PR/MR descriptions, and action reports. Cite that section before
+the first VCS write. Keep branch names, commit subjects, and PR/MR text in English.
+
+Before each commit or push, check the target branch, diff, and outgoing commits. Publish only verified
+work for this task. Exclude unrelated edits and commits, the local spec, and its backup.
+
+1. Reuse the task branch and its open PR/MR on every run, including resync and fixes. If the task has
+   no branch, immediately create one from the project's target branch. Switch to the task branch and
+   preserve local edits. During resync, keep unpublished changes local until the human approves them.
+2. Push the task branch as needed and open its PR/MR immediately. Use a draft if supported. If the host
+   requires a diff, open it as soon as the first real change is pushed. Never create a placeholder commit.
+   Send the verified link in chat as soon as the PR/MR opens. Save the branch and URL in `STATUS` as each
+   becomes available. Check for an existing PR/MR before retrying.
+3. Keep the spec approval gate for implementation. After DoD passes, stage and commit any new task changes.
+   Push pending task commits to the same branch. Repeat for review fixes and approved resync changes.
+4. Keep the PR/MR description current as the functional changes evolve. Verify that the PR/MR includes the
+   latest task commit before marking the task `DONE`. Report any publication blocker in `Next` and in chat.
 
 ## Dispatch by state
 
@@ -127,9 +148,13 @@ cascade from there.
 From the current IDEA and the user's input, draft `REQUIREMENTS`, `RESEARCH` and `DESIGN` together,
 then set them `fresh`. Set DESIGN `provisional` while an open blocker affects it.
 
+Describe only what changes. For example, when adding a field, specify its name, type, and behavior.
+Do not state that existing fields stay the same or that no fields are removed.
+
 - **REQUIREMENTS** — state the scope, observable behavior, edge cases, and acceptance criteria.
-- **RESEARCH** — link relevant context and record constraints. Identify the default branch (such as `master`) and the revision you checked. Verify referenced code on that branch. Include required changes
-  absent from the branch in scope, including changes already present in the working tree.
+- **RESEARCH** — link relevant context and record constraints. Identify the default branch (such as `master`)
+  and the revision you checked. Verify referenced code on that branch. Include required changes absent from
+  the branch in scope, including changes already present in the working tree.
 - **DESIGN** — specify the entry points, contracts, and implementation constraints. Fix ordering,
   tie-breaks, data handling, and failure behavior where they affect what callers or operators see.
   Record any required components, reuse, or algorithms. Trace these choices to the requirements
@@ -215,7 +240,7 @@ history or your research notes.
 
 The implementer follows the repository's `AGENTS.md`, preserves pre-existing user changes,
 and makes the smallest change that satisfies the spec. It edits code and tests, reports what it verified,
-and leaves the spec and its backup to you. Every edit must trace to the spec or necessary support.
+and leaves the spec, its backup, and all VCS writes to you. Every edit must trace to the spec or necessary support.
 Run one code-writing subagent at a time in the working tree.
 
 If a material choice is missing, the implementer pauses affected work and reports the gap and how it can
@@ -232,7 +257,7 @@ CI or the documented dev workflow uses. Run them (tests, linters, static analysi
 exact commands and results in chat (`verification` in the canonical block).
 
 - Implementation failure → delegate the fix through **Implement**, then re-verify (bounded ~3 attempts).
-  Move State to `IN_REVIEW` only when verification passes.
+- On success, publish the verified changes per **Task branch and PR/MR**, then move State to `IN_REVIEW`.
 - Environment/tooling failure you must not work around → STOP with a clear failure message; never report
   success for a verification step you could not actually run.
 
@@ -250,8 +275,8 @@ AGENTS.md, which the reviewer reads itself. Expect `APPROVED` / `REJECTED` / `BL
 findings classified by severity (BLOCKER/MAJOR/MINOR) and type
 (IMPLEMENTATION_BUG/TEST_GAP/SPEC_GAP/OUT_OF_SCOPE).
 
-- **APPROVED**, or REJECTED with only trivial MINORs → State `DONE`. Delegate any trivial fixes through
-  **Implement** and verify them before marking `DONE`. Avoid review loops over pure style.
+- **APPROVED**, or REJECTED with only trivial MINORs → delegate any trivial fixes through **Implement**.
+  Run DoD for the fixes and confirm publication before setting `DONE`. Avoid review loops over pure style.
 - Any **SPEC_GAP** / reviewer **BLOCKED** → mark the affected sections `stale` and record the blocker
   as `[NEEDS CLARIFICATION]` in the owning section. Follow **Check the entire spec for ambiguity**.
 - **REJECTED** with BLOCKER/MAJOR → delegate code fixes through **Implement**, verify, and re-review.
@@ -307,9 +332,9 @@ edit IDEA here either; you *propose* the IDEA delta and the human applies it.
 ## PR-fix mode (State DONE)
 
 Entered only when everything is `approved` and State is `DONE` (DoD passed, review `APPROVED`). Gather
-actionable fixes from **both** sources (reading only — never commit or push):
+actionable fixes from **both** sources before editing. Run DoD and publish fixes to the same PR/MR.
 
-- **PR review comments** for the current change, via the repository's connected tooling.
+- **PR/MR review comments** for the current change, via the repository's connected tooling.
 - **`TODO:` markers the human left in the code**, limited to the **uncommitted** working-tree changes
   (use the repository's own diff of uncommitted changes and scan the added lines for `TODO:`). Only the
   ones newly added in the working tree — never act on committed baseline TODOs.
@@ -334,8 +359,7 @@ Handle each fix the same way, by classifying its scope:
 - Resync never edits IDEA and never decides a DRIFT item; it proposes, the human decides.
 - Cascade minimal deltas; never regenerate an approved chain wholesale.
 - A subagent implements and fixes the code. A different fresh subagent reviews it after verification.
-- **VCS is read-only.** Never commit, push, create branches, or run destructive VCS commands, and never
-  discard the human's pre-existing uncommitted changes. Operate on the current working tree.
+- Limit VCS writes to **Task branch and PR/MR**. Never merge, force-push, or discard the human's changes.
 - Bounded: ≤5 review iterations, ~3 DoD fix attempts.
 
 ## Output
@@ -353,6 +377,7 @@ source of truth for edits and approvals.
 order. Always include `project` (with the canonical absolute spec path in its header), `status` and
 `next step`; include the rest only when it applies. The path in the `## project` header is what a later
 bare `/mini-sdd` uses to recover the spec. Put any working narration before the block.
+Always show the task branch and a clickable PR/MR link under `status`. Use `—` for each unavailable value.
 
 **Send the interactive question after all other user-visible output.** This rule applies to clarification,
 approval, and drift decisions. Finish independent work and send all reports and attachments first.
@@ -368,7 +393,10 @@ the question and its options in the final canonical block.
 ## project <name, no more than 5 words> (<absolute spec path>)
 
 ### status
-<the STATUS state>
+- State: <the STATUS state>
+- Branch: `<task branch name>`
+- PR/MR: [<PR/MR number>](<verified URL>)
+
 ### next step
 <one line, or "—">
 
